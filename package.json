@@ -1,0 +1,31 @@
+{
+  "name": "zmi-test",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "serve": "zmi serve",
+    "build": "zmi build",
+    "lint": "eslint --ext .js,.vue,.ts src",
+    "lint:fix": "eslint --ext .js,.vue,.ts src --fix"
+  },
+  "dependencies": {
+    "@zto/zmi": "^1.25.0",
+    "@zto/zmi-presets-h5": "^1.25.0"
+  },
+  "author": "",
+  "license": "ISC",
+  "gitHooks": {
+    "pre-commit": "lint-staged",
+    "commit-msg": "commitlint --config .commitlintrc.js -e -V"
+  },
+  "lint-staged": {
+    "*.{js,ts,vue}": [
+      "eslint --fix",
+      "git add"
+    ],
+    "src/**/*.{vue,css,sass,scss}": [
+      "stylelint --fix",
+      "git add"
+    ]
+  }
+}

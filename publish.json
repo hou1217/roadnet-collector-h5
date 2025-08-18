@@ -1,0 +1,6 @@
+{
+  "appKey": "road-network-collector-h5",
+  "autoOnline": true,
+  "type": "ReactH5ApplicationType",
+  "build": "dist"
+}
