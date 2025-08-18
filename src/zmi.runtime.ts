@@ -1,9 +1,15 @@
 import { defineRuntimeHooks } from '@zto/zmi'
 import Mzui from '@zto/mzui'
+import { createWebHistory } from 'vue-router'
 
 export default defineRuntimeHooks({
   onAppBeforeCreate({ Vue }) {
     Vue.use(Mzui)
+  },
+  // 修改路由模式为history模式
+  patchRoutes(routeConfig) {
+    routeConfig.history = createWebHistory()
+    return routeConfig
   },
   // 响应拦截器
   onResponseInterceptor(response) {

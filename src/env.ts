@@ -8,12 +8,12 @@ export interface Property {
 const envObj: Record<Env, Property> = {
   // 生产
   PROD: {
-    frontDomain: [],
+    frontDomain: ['https://roadnet-h5.office.ztosys.com'],
     serve: '',
   },
   // 预发
   PRE: {
-    frontDomain: [],
+    frontDomain: ['https://roadnet-h5.pre.ztosys.com'],
     serve: '',
   },
   // 集成测试
@@ -23,12 +23,12 @@ const envObj: Record<Env, Property> = {
   },
   // 测试
   TEST: {
-    frontDomain: [],
+    frontDomain: ['http://roadnet-h5.test.ztosys.com'],
     serve: '',
   },
   // 开发
   DEV: {
-    frontDomain: [],
+    frontDomain: ['http://localhost:8080', 'http://localhost:8081'],
     serve: '',
   },
 }

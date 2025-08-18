@@ -3,6 +3,7 @@ const { defineConfig } = require('@zto/zmi')
 module.exports = defineConfig({
   appId: 'road-network-collector-h5',
   presets: require.resolve('@zto/zmi-presets-h5'),
+  sso: false,
   adapter: {
     enabled: true,
   },
