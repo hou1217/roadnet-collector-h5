@@ -9,6 +9,7 @@
     "lint:fix": "eslint --ext .js,.vue,.ts src --fix"
   },
   "dependencies": {
+    "@zto-maps/ZMap-X": "^2.28.33",
     "@zto/zmi": "^1.25.0",
     "@zto/zmi-presets-h5": "^1.25.0"
   },
