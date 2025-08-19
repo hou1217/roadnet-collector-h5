@@ -16,23 +16,23 @@
       <!-- 功能筛选 -->
       <div class="filter-section">
         <div class="filter-item" :class="{ active: activeFilter === 'speed' }" @click="setActiveFilter('speed')">
-          <mz-icon name="clock-o" size="20" />
+          <img src="@/assets/img/icon01.png" alt="限速" class="filter-icon" />
           <span>限速</span>
         </div>
         <div class="filter-item" :class="{ active: activeFilter === 'weight' }" @click="setActiveFilter('weight')">
-          <mz-icon name="balance-o" size="20" />
+          <img src="@/assets/img/icon02.png" alt="限重" class="filter-icon" />
           <span>限重</span>
         </div>
         <div class="filter-item" :class="{ active: activeFilter === 'height' }" @click="setActiveFilter('height')">
-          <mz-icon name="arrow-up" size="20" />
+          <img src="@/assets/img/icon03.png" alt="限高" class="filter-icon" />
           <span>限高</span>
         </div>
         <div class="filter-item" :class="{ active: activeFilter === 'width' }" @click="setActiveFilter('width')">
-          <mz-icon name="arrow-left" size="20" />
+          <img src="@/assets/img/icon04.png" alt="限宽" class="filter-icon" />
           <span>限宽</span>
         </div>
         <div class="filter-item" :class="{ active: activeFilter === 'restrict' }" @click="setActiveFilter('restrict')">
-          <mz-icon name="ban" size="20" />
+          <img src="@/assets/img/icon05.png" alt="限行" class="filter-icon" />
           <span>限行</span>
         </div>
         <div
@@ -40,7 +40,7 @@
           :class="{ active: activeFilter === 'construction' }"
           @click="setActiveFilter('construction')"
         >
-          <mz-icon name="setting-o" size="20" />
+          <img src="@/assets/img/icon06.png" alt="修路" class="filter-icon" />
           <span>修路</span>
         </div>
       </div>
@@ -116,7 +116,7 @@
         <div class="record-list">
           <div v-for="record in filteredRecords" :key="record.id" class="record-item">
             <div class="record-icon">
-              <mz-icon :name="record.icon" size="16" :color="record.iconColor" />
+              <img :src="record.iconSrc" :alt="record.title" class="record-icon-img" />
             </div>
             <div class="record-content">
               <div class="record-title">
@@ -177,8 +177,7 @@ const records = ref([
     status: '已验证',
     statusType: 'success' as const,
     time: '14:28',
-    icon: 'clock-o',
-    iconColor: '#1989fa',
+    iconSrc: '/src/assets/img/icon07.png',
     type: 'speed',
   },
   {
@@ -188,8 +187,7 @@ const records = ref([
     status: '待复核',
     statusType: 'warning' as const,
     time: '14:25',
-    icon: 'aim',
-    iconColor: '#ff976a',
+    iconSrc: '/src/assets/img/icon08.png',
     type: 'speed-point',
   },
   {
@@ -199,8 +197,7 @@ const records = ref([
     status: '已验证',
     statusType: 'success' as const,
     time: '14:20',
-    icon: 'setting-o',
-    iconColor: '#07c160',
+    iconSrc: '/src/assets/img/icon09.png',
     type: 'construction',
   },
 ])
@@ -245,7 +242,6 @@ const onClickClose = () => {
 
 const setActiveFilter = (filter: string) => {
   activeFilter.value = filter
-  Toast(`切换到${filter}筛选`)
 }
 
 const exportRecord = () => {
@@ -310,6 +306,13 @@ onMounted(() => {
   height: 48px;
   justify-content: center;
   transition: all 0.3s;
+
+  .filter-icon {
+    height: 20px;
+    object-fit: contain;
+    width: 20px;
+  }
+
   span {
     color: #303133;
     font-size: 12px;
@@ -421,8 +424,6 @@ onMounted(() => {
   align-items: center;
   display: flex;
   justify-content: space-between;
-  margin-bottom: 16px;
-
   h3 {
     color: #323233;
     font-size: 16px;
@@ -439,15 +440,32 @@ onMounted(() => {
 
 .record-item {
   align-items: center;
-  background: #f7f8fa;
-  border-radius: 6px;
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
   display: flex;
   gap: 12px;
-  padding: 12px;
+  padding: 16px 0;
+
+  &:last-child {
+    border-bottom: none;
+  }
 }
 
 .record-icon {
+  align-items: center;
+  background: #e8f4fd;
+  border-radius: 6px;
+  display: flex;
   flex-shrink: 0;
+  height: 32px;
+  justify-content: center;
+  width: 32px;
+
+  .record-icon-img {
+    height: 16px;
+    object-fit: contain;
+    width: 16px;
+  }
 }
 
 .record-content {
