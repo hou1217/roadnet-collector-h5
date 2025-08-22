@@ -45,7 +45,7 @@
 
         <!-- 当前任务信息 -->
         <div class="task-section">
-          <h3>当前任务信息【{{ taskInfo.taskName }}】-{{ taskInfo.id }}</h3>
+          <h3>当前任务信息【{{ taskInfo.taskName }}】-{{ taskInfo.code }}</h3>
           <div class="task-info">
             <div v-for="item in taskItems" :key="item.key" class="task-item">
               <span class="label">{{ item.label }}:</span>
@@ -438,7 +438,7 @@ onMounted(() => {
   margin: 8px 0 10px;
   h3 {
     color: #323233;
-    font-size: 14px;
+    font-size: 16px;
     margin: 0 0 16px;
   }
 }

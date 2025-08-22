@@ -99,7 +99,7 @@ async function request(method: string, path: string, data: any, config = {}, typ
       'Content-Type': type === 'json' ? 'application/json' : 'application/json',
       'x-iam-token': localStorage.getItem('accessToken') || '',
       ...config.headers,
-      // 'x-dubbo-tag': 'ztdtkfptv1776fat'
+      'x-dubbo-tag': 'ztdtkfptv1782fat',
     }
     const body = method.toLowerCase() !== 'get' ? JSON.stringify(data) : undefined
 

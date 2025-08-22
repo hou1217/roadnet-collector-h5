@@ -1,6 +1,6 @@
 // 任务信息接口
 export interface TaskInfo {
-  id?: string // 任务ID
+  code?: string // 任务批次号
   avgSpeed?: string // 当前速度
   location?: string // 定位精度
   mileage?: string // 测试里程
