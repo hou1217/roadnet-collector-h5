@@ -1,5 +1,7 @@
 import { getEnv } from '@zto/zmi'
+import { Toast } from '@zto/mzui'
 import { refreshToken } from '@/api/common'
+import { getUrlWithOnlyId } from './auth'
 
 /**
  * 接口错误回调
@@ -15,11 +17,11 @@ const errorCallBack = (message: string): void => {
 
 let isRedirecting = false
 // 跳转一账通登录页
-function redirectLogin() {
+export function redirectLogin() {
   if (isRedirecting) return
   isRedirecting = true
   const authUrl = `${getEnv().authServe}`
-  const redirectUrl = encodeURIComponent(window.location.href)
+  const redirectUrl = encodeURIComponent(getUrlWithOnlyId())
   const loginUrl = `${authUrl}?app_id=${getEnv().appId}&redirect_url=${redirectUrl}`
   location.href = loginUrl
 }
@@ -119,9 +121,14 @@ async function request(method: string, path: string, data: any, config = {}, typ
 
     const res = await response.json()
     const statusCode = res?.statusCode
-
-    if (statusCode === 'S208') {
-      redirectLogin()
+    const status = res?.status
+    const message = res?.message || ''
+    if (statusCode === 'S208' && !status) {
+      if (message === 'Token不能为空') {
+        redirectLogin()
+      } else {
+        Toast(message as string)
+      }
     }
 
     return res

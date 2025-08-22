@@ -1,3 +1,6 @@
+import { getRouter } from '@zto/zmi'
+import { Toast } from '@zto/mzui'
+
 // 根据类型获取显示文本 1=限速，2=限重，3=限高，4=限宽，5=禁行，6=施工
 export const getTypeText = (type: number): string => {
   const typeMap: Record<number, string> = {
@@ -55,4 +58,56 @@ export const formatTime = (timeStr: string) => {
 export const getRecordIcon = (type: number, filterOptions: any[], defaultIcon: any) => {
   const option = filterOptions.find((item) => item.type === type)
   return option ? option.icon : defaultIcon
+}
+
+// 路由跳转相关方法
+export const goToSummary = (id?: string) => {
+  try {
+    const router = getRouter()
+    const route = router.currentRoute.value
+
+    router.push({
+      name: 'TestSummary',
+      query: {
+        ...route.query,
+        id: id || (route.query.id as string),
+      },
+    })
+  } catch (error) {
+    Toast('页面跳转失败，请稍后重试')
+  }
+}
+
+export const goToEvaluation = (id?: string) => {
+  try {
+    const router = getRouter()
+    const route = router.currentRoute.value
+
+    router.push({
+      name: 'TestEvaluation',
+      query: {
+        ...route.query,
+        id: id || (route.query.id as string),
+      },
+    })
+  } catch (error) {
+    Toast('页面跳转失败，请稍后重试')
+  }
+}
+
+export const goBack = () => {
+  const router = getRouter()
+  router.back()
+}
+
+// 验证路由参数
+export const validateRouteParams = (query: any): boolean => {
+  const { id: routeId } = query
+
+  if (!routeId) {
+    Toast('缺少必要的任务ID参数')
+    return false
+  }
+
+  return true
 }

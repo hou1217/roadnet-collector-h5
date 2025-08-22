@@ -10,29 +10,18 @@
     <!-- 测试总览 -->
     <div class="overview-section">
       <div class="overview-header">
-        <h3>【潍坊-无锡】测试总览</h3>
+        <h3>{{ taskInfo.taskName || '测试任务' }}测试总览</h3>
         <mz-icon name="arrow" size="16" color="#969799" />
       </div>
       <div class="overview-grid">
-        <div class="overview-item">
-          <div class="overview-label">采集总路段数</div>
-          <div class="overview-value">1,289</div>
-          <div class="overview-trend">较上月<span class="down"> ↓</span> 1.23</div>
-        </div>
-        <div class="overview-item">
-          <div class="overview-label">总里程数</div>
-          <div class="overview-value">655.4公里</div>
-          <div class="overview-trend">较上月<span class="up"> ↑</span> 1.23</div>
-        </div>
-        <div class="overview-item">
-          <div class="overview-label">异常点位数量</div>
-          <div class="overview-value">87</div>
-          <div class="overview-trend">较上月<span class="down"> ↓</span> 1.23</div>
-        </div>
-        <div class="overview-item">
-          <div class="overview-label">待复核数据</div>
-          <div class="overview-value">23</div>
-          <div class="overview-trend up">较上月<span class="up"> ↑</span> 1.23</div>
+        <div v-for="item in overviewItems" :key="item.key" class="overview-item">
+          <div class="overview-label">{{ item.label }}</div>
+          <div class="overview-value">{{ item.value }}</div>
+          <div class="overview-trend">
+            较上月
+            <span :class="item.trend.type">{{ item.trend.icon }}</span>
+            {{ item.trend.value }}
+          </div>
         </div>
       </div>
     </div>
@@ -42,9 +31,8 @@
       <div class="card-header">
         <div class="stat-title">违规趋势</div>
         <mz-radio-group v-model="trendActive" direction="horizontal">
-          <mz-radio name="day">日</mz-radio>
-          <mz-radio name="week">周</mz-radio>
-          <mz-radio name="month">月</mz-radio>
+          <mz-radio name="2">周</mz-radio>
+          <mz-radio name="3">月</mz-radio>
         </mz-radio-group>
       </div>
       <div ref="lineChartRef" class="chart-container"></div>
@@ -59,10 +47,16 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from 'vue'
-import { getRouter } from '@zto/zmi'
+import { nextTick, onMounted, ref, watch, computed } from 'vue'
+import { getRoute } from '@zto/zmi'
 import { Toast } from '@zto/mzui'
-import * as echarts from 'echarts'
+import { getCollectTrend, getTaskById } from '@/api/roadnet'
+import { TaskInfo } from '../test-collection/types'
+import { initDonutChart, initTrendChart, validateRouteParams, goBack } from './index'
+import { handleTokenFetch } from '@/utils/auth'
+import { redirectLogin } from '@/utils/fetch'
+
+const id = ref('')
 
 // 定义组件名称
 defineOptions({
@@ -73,219 +67,161 @@ defineOptions({
 const donutChartRef = ref<HTMLElement | null>(null)
 const lineChartRef = ref<HTMLElement | null>(null)
 
+const taskInfo = ref<TaskInfo>({})
+
+const code = ref('')
+
 // 违规趋势切换
-const trendActive = ref<'day' | 'week' | 'month'>('week') // 默认选中周
+const trendActive = ref<'1' | '2' | '3'>('2') // 默认选中周
 
 // 分布数据
-const distributionData = ref([
-  { name: '限制区域', value: 32, color: '#1989fa' },
-  { name: '限重区域', value: 18, color: '#00bcd4' },
-  { name: '限高区域', value: 12, color: '#9e9e9e' },
-  { name: '限宽区域', value: 12, color: '#4caf50' },
-  { name: '禁止货车通行', value: 10, color: '#f44336' },
-  { name: '施工区域', value: 13, color: '#ff9800' },
+const distributionData = ref<any[]>([])
+
+// 总览项配置
+const overviewItems = computed(() => [
+  {
+    key: 'totalSection',
+    label: '采集总路段数',
+    value: taskInfo.value.totalSection || '0',
+    trend: { type: 'down', icon: '↓', value: '1.23' },
+  },
+  {
+    key: 'mileage',
+    label: '总里程数',
+    value: taskInfo.value.mileage || '0km',
+    trend: { type: 'up', icon: '↑', value: '1.23' },
+  },
+  {
+    key: 'errorNum',
+    label: '异常点位数量',
+    value: taskInfo.value.errorNum || '0',
+    trend: { type: 'down', icon: '↓', value: '1.23' },
+  },
+  {
+    key: 'reviewNum',
+    label: '待复核数据',
+    value: taskInfo.value.reviewNum || '0',
+    trend: { type: 'up', icon: '↑', value: '1.23' },
+  },
 ])
 
-// 违规趋势图表数据
-const getTrendData = (type: 'day' | 'week' | 'month') => {
-  if (type === 'day') {
-    return {
-      xAxis: ['19日', '20日', '21日', '22日', '23日', '24日', '25日'],
-      normalData: [60, 65, 50, 80, 82, 84, 110],
-      abnormalData: [20, 25, 15, 20, 22, 35, 48],
-    }
-  }
-  if (type === 'week') {
-    return {
-      xAxis: ['第1周', '第2周', '第3周', '第4周', '第5周', '第6周', '第7周'],
-      normalData: [50, 55, 45, 70, 75, 80, 100],
-      abnormalData: [15, 20, 10, 18, 20, 30, 40],
-    }
-  }
-  return {
-    xAxis: ['1月', '2月', '3月', '4月', '5月', '6月', '7月'],
-    normalData: [40, 45, 35, 60, 65, 70, 90],
-    abnormalData: [10, 15, 8, 15, 18, 25, 35],
+// 分布数据配置
+const distributionConfig = [
+  { key: 'collectLimitSpeed', name: '限速区域', color: '#3B7CFF' },
+  { key: 'collectLimitWeight', name: '限重区域', color: '#4DC3FF' },
+  { key: 'collectLimitHeight', name: '限高区域', color: '#7B8B9C' },
+  { key: 'collectLimitWide', name: '限宽区域', color: '#3AC6A8' },
+  { key: 'collectLimitNoPass', name: '禁止货车通行', color: '#FF5B7F' },
+  { key: 'collectLimitConstruction', name: '施工区域', color: '#FFB44D' },
+]
+
+const getTaskInfo = async () => {
+  try {
+    const res = await getTaskById({ id: id.value })
+    taskInfo.value = res || taskInfo.value
+
+    // 生成分布数据，使用默认值
+    distributionData.value = distributionConfig.map((item) => ({
+      value: taskInfo.value[item.key as keyof TaskInfo] || 0,
+      name: item.name,
+      itemStyle: { color: item.color },
+    }))
+
+    const total: number = (taskInfo.value.testPoint as unknown as number) || 0
+
+    nextTick(() => {
+      if (donutChartRef.value) {
+        initDonutChart(donutChartRef.value as HTMLDivElement, distributionData.value, total)
+      }
+    })
+  } catch (error) {
+    Toast('获取任务信息失败，请稍后重试')
   }
 }
 
-// 初始化违规趋势图表
-const initTrendChart = () => {
-  console.log('initTrendChart called, lineChartRef:', lineChartRef.value)
-  if (lineChartRef.value) {
-    const chart = echarts.init(lineChartRef.value)
-    const data = getTrendData(trendActive.value)
-    console.log('trend data:', data)
+// 请求数据采集趋势
+const fetchTrendData = async () => {
+  try {
+    // type: 1=日, 2=周, 3=月
+    const res = await getCollectTrend({ type: trendActive.value })
 
-    const option = {
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: {
-          type: 'shadow',
-        },
-      },
-      legend: {
-        data: ['正常数据', '异常数据'],
-        bottom: 5,
-        itemWidth: 15,
-        itemHeight: 3,
-        textStyle: {
-          fontSize: 12,
-          color: '#333',
-        },
-        itemGap: 20,
-      },
-      grid: {
-        left: '8%',
-        right: '4%',
-        bottom: '20%',
-        top: '10%',
-        containLabel: true,
-      },
-      xAxis: {
-        type: 'category',
-        data: data.xAxis,
-        axisTick: {
-          alignWithLabel: true,
-        },
-      },
-      yAxis: {
-        type: 'value',
-        name: '违规点数/点',
-        min: 0,
-        max: 120,
-        interval: 40,
-      },
-      series: [
-        {
-          name: '正常数据',
-          type: 'line',
-          data: data.normalData,
-          smooth: true,
-          itemStyle: {
-            color: '#00bcd4',
-          },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(0, 188, 212, 0.3)' },
-              { offset: 1, color: 'rgba(0, 188, 212, 0)' },
-            ]),
-          },
-        },
-        {
-          name: '异常数据',
-          type: 'line',
-          data: data.abnormalData,
-          smooth: true,
-          itemStyle: {
-            color: '#ff6b9d',
-          },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(255, 107, 157, 0.3)' },
-              { offset: 1, color: 'rgba(255, 107, 157, 0)' },
-            ]),
-          },
-        },
-      ],
-    }
-    chart.setOption(option)
+    // 处理数据，确保字段名称正确
+    const trendData = res?.map((item: any) => ({
+      time: item.time,
+      normalNum: item.normal_num || item.normalNum || 0,
+      errorNum: item.error_num || item.errorNum || 0,
+    })) || [
+      { time: '2024-01-01', normalNum: 100, errorNum: 20 },
+      { time: '2024-01-02', normalNum: 120, errorNum: 25 },
+      { time: '2024-01-03', normalNum: 110, errorNum: 30 },
+      { time: '2024-01-04', normalNum: 130, errorNum: 35 },
+      { time: '2024-01-05', normalNum: 140, errorNum: 40 },
+    ]
+
+    nextTick(() => {
+      if (lineChartRef.value) {
+        initTrendChart(lineChartRef.value as HTMLDivElement, trendData)
+      }
+    })
+  } catch (error) {
+    Toast('获取趋势数据失败，请稍后重试')
   }
 }
 
-const initDonutChart = (pieData: any[], total: number) => {
-  if (donutChartRef.value) {
-    const chart = echarts.init(donutChartRef.value)
-    const option = {
-      tooltip: {
-        trigger: 'item',
-      },
-      legend: {
-        orient: 'vertical',
-        right: '2%',
-        top: 'center',
-        itemWidth: 10,
-        itemHeight: 10,
-        icon: 'circle',
-        textStyle: {
-          fontSize: 12,
-          rich: {
-            name: {
-              fontSize: 12,
-              color: '#333',
-              width: 100,
-              align: 'left',
-            },
-            value: {
-              fontSize: 12,
-              color: '#666',
-              align: 'right',
-            },
-          },
-        },
-        data: pieData.map((item) => item.name),
-        formatter(name: string) {
-          const item = pieData.find((d) => d.name === name)
-          return `{name|${name}}{value|${item ? item.value : ''}}`
-        },
-      },
-      series: [
-        {
-          name: '限制测试类型分布',
-          type: 'pie',
-          radius: ['40%', '60%'],
-          center: ['20%', '50%'],
-          avoidLabelOverlap: false,
-          label: {
-            show: true,
-            position: 'center',
-            formatter: `{b|${total}}\n{c|总量}`,
-            rich: {
-              b: { fontSize: 24, fontWeight: 600, color: '#222' },
-              c: { fontSize: 12, color: '#888', padding: [4, 0, 0, 0] },
-            },
-          },
-          emphasis: {
-            label: { show: true, fontSize: 24, fontWeight: 'bold' },
-          },
-          labelLine: { show: false },
-          data: pieData.map((item) => ({
-            value: item.value,
-            name: item.name,
-            itemStyle: { color: item.color },
-          })),
-        },
-      ],
+/**
+ * 初始化页面数据
+ * 处理路由参数、获取访问令牌、加载任务信息和记录列表
+ */
+const init = async () => {
+  try {
+    const route = getRoute()
+
+    if (!route?.query) {
+      return
     }
-    chart.setOption(option)
+
+    // 验证路由参数
+    if (!validateRouteParams(route.query)) {
+      return
+    }
+
+    // 提取路由参数
+    const { code: routeCode, id: routeId } = route.query
+    code.value = (routeCode as string) || ''
+    id.value = (routeId as string) || ''
+
+    // 处理访问令牌获取
+    if (code.value) {
+      const tokenSuccess = await handleTokenFetch(code.value)
+      if (!tokenSuccess) {
+        Toast('获取访问令牌失败，code码失效')
+        redirectLogin()
+        return
+      }
+    }
+
+    // 并行获取任务信息和记录列表
+    await Promise.all([getTaskInfo(), fetchTrendData()])
+  } catch (error) {
+    Toast('页面初始化失败，请刷新重试')
   }
 }
 
 // 方法
-const onClickLeft = () => {
-  const router = getRouter()
-  router.back()
-}
-
-const onClickClose = () => {
-  Toast('关闭页面')
-}
+const onClickLeft = () => goBack()
+const onClickClose = () => Toast('关闭页面')
 
 // 监听趋势切换
 watch(trendActive, () => {
   nextTick(() => {
-    initTrendChart()
+    if (lineChartRef.value) {
+      fetchTrendData()
+    }
   })
 })
 
 onMounted(() => {
-  nextTick(() => {
-    // 延迟初始化确保 DOM 完全渲染
-    setTimeout(() => {
-      initTrendChart()
-      initDonutChart(distributionData.value, 396)
-    }, 100)
-  })
+  init()
 })
 </script>
 

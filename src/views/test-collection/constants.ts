@@ -24,12 +24,10 @@ export const DEFAULT_ICON = icon01
 
 // 状态项配置
 export const STATUS_ITEMS_CONFIG = [
-  { key: 'speed', label: '当前速度' },
-  { key: 'accuracy', label: '定位精度' },
+  { key: 'avgSpeed', label: '当前速度' },
+  { key: 'location', label: '定位精度', value: '± 2m' },
   { key: 'mileage', label: '测试里程' },
-  { key: 'remaining', label: '剩余里程' },
-  { key: 'points', label: '采集点位' },
-  { key: 'completion', label: '预计完成' },
+  { key: 'testPoint', label: '采集点位' },
 ]
 
 // 任务项配置

@@ -1,14 +1,24 @@
 // 任务信息接口
 export interface TaskInfo {
-  id?: string
-  taskName?: string
-  startSite?: string
-  endSite?: string
-  roadLevel?: string
-  lanes?: string
-  avgSpeed?: string
-  mileage?: string
-  testPoint?: string
+  id?: string // 任务ID
+  avgSpeed?: string // 当前速度
+  location?: string // 定位精度
+  mileage?: string // 测试里程
+  testPoint?: string // 采集点位
+  taskName?: string // 任务名称
+  startSite?: string // 起点
+  endSite?: string // 终点
+  roadLevel?: string // 道路等级
+  lanes?: string // 车道数
+  collectLimitSpeed?: string // 限速区域
+  collectLimitWeight?: string // 限重区域
+  collectLimitHeight?: string // 限高区域
+  collectLimitWide?: string // 限宽区域
+  collectLimitNoPass?: string // 禁止货车通行
+  collectLimitConstruction?: string // 施工区域
+  reviewNum?: string // 待复核数
+  errorNum?: string // 异常点位数
+  totalSection?: string // 总路段数
 }
 
 // 采集记录接口

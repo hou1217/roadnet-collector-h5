@@ -101,8 +101,8 @@
       <!-- 底部按钮 -->
       <div class="bottom-actions">
         <mz-button plain type="primary" @click="exportRecord">导出记录</mz-button>
-        <mz-button plain type="primary" @click="goToSummary">测试总结</mz-button>
-        <mz-button type="primary" @click="goToEvaluation">测试评价</mz-button>
+        <mz-button plain type="primary" @click="() => goToSummary(id)">测试总结</mz-button>
+        <mz-button type="primary" @click="() => goToEvaluation(id)">测试评价</mz-button>
       </div>
     </div>
   </div>
@@ -110,14 +110,25 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { getRouter, getRoute } from '@zto/zmi'
+import { getRoute } from '@zto/zmi'
 import { Toast } from '@zto/mzui'
 import ZMap from '@zto-maps/ZMap-X/dist/ZMap'
 import { getCollectRecord, getTaskById } from '@/api/roadnet'
-import { fetchAccessToken } from '@/utils/auth'
-import { getTypeText, getResultText, getResultTagType, formatTime, getRecordIcon } from './index'
+import { handleTokenFetch } from '@/utils/auth'
+import {
+  getTypeText,
+  getResultText,
+  getResultTagType,
+  formatTime,
+  getRecordIcon,
+  goToSummary,
+  goToEvaluation,
+  goBack,
+  validateRouteParams,
+} from './index'
 import { FILTER_OPTIONS, PAGE_SIZE, DEFAULT_ICON, STATUS_ITEMS_CONFIG, TASK_ITEMS_CONFIG } from './constants'
 import type { TaskInfo, RecordItem, StatusItem, TaskItem } from './types'
+import { redirectLogin } from '@/utils/fetch'
 
 // 定义组件名称
 defineOptions({
@@ -146,32 +157,14 @@ const pageSize = ref(PAGE_SIZE)
 
 const currentPage = ref(1)
 
-// 获取状态值的辅助函数
-const getStatusValue = (key: string, taskInfo: TaskInfo): string => {
-  switch (key) {
-    case 'speed':
-      return taskInfo.avgSpeed || ''
-    case 'accuracy':
-      return '± 2m'
-    case 'mileage':
-      return taskInfo.mileage || ''
-    case 'remaining':
-      return '0'
-    case 'points':
-      return taskInfo.testPoint || ''
-    case 'completion':
-      return '已完成'
-    default:
-      return ''
-  }
-}
-
 // 计算属性：状态项数据
+// 依据：.zcontext/common/mzui 组件属性类型要求，StatusItem.value 必须为 string | number，不能为 undefined
 const statusItems = computed<StatusItem[]>(() =>
   STATUS_ITEMS_CONFIG.map((item) => ({
     key: item.key,
     label: item.label,
-    value: getStatusValue(item.key, taskInfo.value) || '',
+    // 保证 value 类型为 string | number，若取不到则用空字符串兜底
+    value: (taskInfo.value[item.key as keyof TaskInfo] ?? item.value ?? '') as string | number,
   })),
 )
 
@@ -211,7 +204,6 @@ const getTaskInfo = async () => {
     const res = await getTaskById({ id: id.value })
     taskInfo.value = res || taskInfo.value
   } catch (error) {
-    console.error('获取任务信息失败:', error)
     Toast('获取任务信息失败，请稍后重试')
   }
 }
@@ -228,14 +220,12 @@ const getRecordList = async (page = 1) => {
     records.value = list
     totalRecords.value = res.total || 0
   } catch (error) {
-    console.error('获取采集记录失败:', error)
     Toast('获取采集记录失败，请稍后重试')
   }
 }
 
 const onClickLeft = () => {
-  const router = getRouter()
-  router.back()
+  goBack()
 }
 
 const onClickClose = () => {
@@ -257,60 +247,53 @@ const exportRecord = () => {
   Toast('导出记录功能')
 }
 
-const goToSummary = () => {
-  const router = getRouter()
-  router.push('/test-summary')
-}
-
-const goToEvaluation = () => {
-  const router = getRouter()
-  router.push('/test-evaluation')
-}
-
-// 验证路由参数
-const validateRouteParams = (query: any): boolean => {
-  const { id: routeId } = query
-
-  if (!routeId) {
-    Toast('缺少必要的任务ID参数')
-    return false
-  }
-
-  return true
-}
-
 /**
  * 初始化页面数据
  * 1. 验证路由参数
  * 2. 获取访问令牌（如果需要）
  * 3. 获取任务信息和采集记录
  */
-const init = async () => {
-  const route = getRoute()
 
-  if (route && route.query) {
+/**
+ * 初始化页面数据
+ * 处理路由参数、获取访问令牌、加载任务信息和记录列表
+ */
+const init = async () => {
+  try {
+    const route = getRoute()
+
+    if (!route?.query) {
+      console.warn('init: 路由参数为空')
+      return
+    }
+
     // 验证路由参数
     if (!validateRouteParams(route.query)) {
       return
     }
 
-    code.value = (route.query.code as string) || ''
-    id.value = (route.query.id as string) || ''
+    // 提取路由参数
+    const { code: routeCode, id: routeId } = route.query
+    code.value = (routeCode as string) || ''
+    id.value = (routeId as string) || ''
 
-    // 如果有 code 参数，先获取访问令牌
-    if (typeof code.value === 'string' && code.value) {
-      try {
-        await fetchAccessToken(code.value)
-      } catch (error) {
-        console.error('获取访问令牌失败:', error)
-        Toast('获取访问令牌失败，请重新登录')
+    // 处理访问令牌获取
+    if (code.value) {
+      const tokenSuccess = await handleTokenFetch(code.value)
+      if (!tokenSuccess) {
+        Toast('获取访问令牌失败，code码失效')
+        redirectLogin()
         return
       }
     }
 
-    // 获取任务信息和采集记录
-    await getTaskInfo()
-    await getRecordList()
+    // 并行获取任务信息和记录列表
+    await Promise.all([getTaskInfo(), getRecordList()])
+
+    console.log('init: 页面初始化完成')
+  } catch (error) {
+    console.error('init: 页面初始化失败', error)
+    Toast('页面初始化失败，请刷新重试')
   }
 }
 
