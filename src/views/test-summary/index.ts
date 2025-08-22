@@ -15,8 +15,8 @@ export const initDonutChart = (chartDom: HTMLDivElement, pieData: any[], total: 
         orient: 'vertical',
         right: '2%',
         top: 'center',
-        itemWidth: 10,
-        itemHeight: 10,
+        itemWidth: 6,
+        itemHeight: 6,
         icon: 'circle',
         textStyle: {
           fontSize: 12,
@@ -90,8 +90,9 @@ export const initTrendChart = (chartDom: HTMLDivElement, trendData: any) => {
       legend: {
         data: ['正常数据', '异常数据'],
         bottom: 5,
-        itemWidth: 15,
-        itemHeight: 3,
+        itemWidth: 6,
+        itemHeight: 6,
+        icon: 'circle',
         textStyle: { fontSize: 12, color: '#333' },
         itemGap: 20,
       },

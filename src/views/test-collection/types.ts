@@ -5,6 +5,7 @@ export interface TaskInfo {
   location?: string // 定位精度
   mileage?: string // 测试里程
   testPoint?: string // 采集点位
+  rightNum?: string // 正确点数
   taskName?: string // 任务名称
   startSite?: string // 起点
   endSite?: string // 终点

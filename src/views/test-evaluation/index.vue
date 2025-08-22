@@ -1,105 +1,115 @@
 <template>
   <div class="test-evaluation">
-    <!-- 测试任务信息 -->
-    <mz-basic-card class="header-card" :show-operation="false">
-      <template #desc>
-        <div class="task-title">潍坊—无锡班车线路测试任务</div>
-        <div class="task-details">
-          <div class="detail-item">
-            <span class="label">采集时间：</span>
-            <span class="value">2024-12-31 03:50:25</span>
-          </div>
-          <div class="detail-item">
-            <span class="label">测试路段：</span>
-            <span class="value">长深高速整体路段/京沪高速江苏段</span>
-          </div>
-          <div class="detail-item">
-            <span class="label">测试里程：</span>
-            <span class="value">655.5km</span>
-            <span style="width: 1rem"></span>
-            <span class="label">整体用时：</span>
-            <span class="value">09:30</span>
-          </div>
-        </div>
+    <!-- 导航栏 -->
+    <mz-nav-bar title="测试评价" left-arrow @click-left="onClickLeft">
+      <template #right>
+        <mz-icon name="cross" size="18" @click="onClickClose" />
       </template>
-    </mz-basic-card>
-
-    <!-- 总测试数量 -->
-    <mz-basic-card class="stats-card" :show-operation="false">
-      <template #desc>
-        <div class="card-title">总测试数量</div>
-        <div class="total-stats">
-          <div class="total-count">
-            <span class="label">总测试数</span>
-            <span class="number">56</span>
-          </div>
-
-          <div class="chart-container">
-            <!-- 环形统计图 -->
-            <div ref="donutChart" class="donut-chart"></div>
-          </div>
-        </div>
-        <div class="performance-metrics">
-          <div class="metric">
-            <span class="metric-value green">93%</span>
-            <span class="metric-label">正确率</span>
-          </div>
-          <div class="metric">
-            <span class="metric-value">98%</span>
-            <span class="metric-label">完成率</span>
-          </div>
-          <div class="metric">
-            <span class="metric-value">96%</span>
-            <span class="metric-label">准确率</span>
-          </div>
-        </div>
-      </template>
-    </mz-basic-card>
-
-    <!-- 要素测试评估统计 -->
-    <mz-basic-card class="evaluation-card" :show-operation="false">
-      <template #desc>
-        <div class="evaluation-title">
-          <div class="card-title">要素测试评估统计</div>
-          <mz-button type="text" size="small" class="detail-button" @click="viewDetails">查看详情</mz-button>
-        </div>
-        <div class="evaluation-list">
-          <div v-for="item in evaluationItems" :key="item.id" class="evaluation-item">
-            <!-- <div class="item-icon"> -->
-            <mz-image width="0.5rem" height="0.5rem" :src="item.icon" fit="contain" />
-            <!-- </div> -->
-            <div class="item-name">{{ item.name }}</div>
-            <div class="item-stats">
-              正确/总数：<span class="correct-total" :class="{ error: item.error }">
-                {{ item.correct }}/{{ item.total }}
-              </span>
-              正确率：<span class="accuracy-rate">{{ item.accuracy }}%</span>
+    </mz-nav-bar>
+    <div class="content">
+      <!-- 测试任务信息 -->
+      <mz-basic-card class="header-card" :show-operation="false">
+        <template #desc>
+          <div class="task-title">{{ taskInfo.taskName }}</div>
+          <div class="task-details">
+            <div class="detail-item">
+              <span class="label">采集时间：</span>
+              <span class="value">{{ taskInfo.collectTime }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">测试路段：</span>
+              <span class="value">{{ taskInfo.roadSection }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">测试里程：</span>
+              <span class="value">{{ taskInfo.mileage }}</span>
+              <span style="width: 1rem"></span>
+              <span class="label">整体用时：</span>
+              <span class="value">{{ taskInfo.planHour }}</span>
             </div>
           </div>
-        </div>
-      </template>
-    </mz-basic-card>
+        </template>
+      </mz-basic-card>
 
-    <!-- 测试评估评分 -->
-    <mz-basic-card class="rating-card" :show-operation="false">
-      <template #desc>
-        <div class="card-title">测试评估评分</div>
-        <div class="rating-section">
-          <div class="stars">
-            <mz-icon
-              v-for="star in 5"
-              :key="star"
-              :name="star <= rating ? 'star' : 'star-o'"
-              :color="star <= rating ? '#ff9500' : '#ddd'"
-              size="24"
-              class="star-icon"
-              @click="setRating(star)"
-            />
+      <!-- 总测试数量 -->
+      <mz-basic-card class="stats-card" :show-operation="false">
+        <template #desc>
+          <div class="card-title">总测试数量</div>
+          <div class="total-stats">
+            <div class="total-count">
+              <span class="label">总测试数</span>
+              <span class="number">{{ taskInfo.testPoint || 56 }}</span>
+            </div>
+
+            <div class="chart-container">
+              <!-- 环形统计图 -->
+              <div ref="donutChart" class="donut-chart"></div>
+            </div>
           </div>
-          <div class="rating-prompt">觉的好用就夸夸,点击这里输入评价</div>
-        </div>
-      </template>
-    </mz-basic-card>
+          <div class="performance-metrics">
+            <div class="metric">
+              <span class="metric-value green">{{ calculate(taskInfo.rightNum, taskInfo.testPoint) }}%</span>
+              <span class="metric-label">正确率</span>
+            </div>
+            <div class="metric">
+              <span class="metric-value">100%</span>
+              <span class="metric-label">完成率</span>
+            </div>
+          </div>
+        </template>
+      </mz-basic-card>
+
+      <!-- 要素测试评估统计 -->
+      <mz-basic-card class="evaluation-card" :show-operation="false">
+        <template #desc>
+          <div class="evaluation-title">
+            <div class="card-title">要素测试评估统计</div>
+          </div>
+          <div class="evaluation-list">
+            <div v-for="item in evaluationItems" :key="item.id" class="evaluation-item">
+              <mz-image width="0.5rem" height="0.5rem" :src="item.icon" fit="contain" />
+              <div class="item-name">{{ item.name }}</div>
+              <div class="item-stats">
+                正确/总数：<span class="correct-total" :class="{ error: item.error }">
+                  {{ item.correct }}/{{ item.total }}
+                </span>
+                正确率：<span class="accuracy-rate">{{ item.accuracy }}%</span>
+              </div>
+            </div>
+          </div>
+        </template>
+      </mz-basic-card>
+
+      <!-- 测试评估评分 -->
+      <mz-basic-card class="rating-card" :show-operation="false">
+        <template #desc>
+          <div class="card-title">测试评估评分</div>
+          <div class="rating-section">
+            <div class="stars">
+              <mz-icon
+                v-for="star in 5"
+                :key="star"
+                :name="star <= rating ? 'star' : 'star-o'"
+                :color="star <= rating ? '#ff9500' : '#ddd'"
+                size="24"
+                class="star-icon"
+                @click="setRating(star)"
+              />
+            </div>
+            <div class="remark-input">
+              <textarea
+                v-model="remark"
+                placeholder="觉的好用就夸夸,点击这里输入评价..."
+                rows="3"
+                maxlength="200"
+                class="remark-textarea"
+              ></textarea>
+              <div class="word-count">{{ remark.length }}/200</div>
+            </div>
+          </div>
+        </template>
+      </mz-basic-card>
+    </div>
 
     <!-- 提交评价按钮 -->
     <div class="submit-section">
@@ -109,81 +119,144 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick, onUnmounted } from 'vue'
-// import { RingChart } from '@zto/mzui-echarts'
+import { ref, onMounted, nextTick, onUnmounted, computed } from 'vue'
+import { Toast } from '@zto/mzui'
 import * as echarts from 'echarts'
-
-// 响应式数据
-const rating = ref(0)
-const donutChart = ref<HTMLElement>()
-let chartInstance: echarts.ECharts | null = null
 
 // 要素测试评估数据
 import doorIcon from '@/assets/door.png'
-import stopIcon from '@/assets/stop.png'
 import speedIcon from '@/assets/speed.png'
-import cameraIcon from '@/assets/camera.png'
+import icon03 from '@/assets/svg/icon03.svg'
+import icon04 from '@/assets/svg/icon04.svg'
+import icon05 from '@/assets/svg/icon05.svg'
+import icon06 from '@/assets/svg/icon06.svg'
+import { goBack } from '../test-collection'
+import { getRouteParams } from '@/router/guard'
+import { getTaskById, postCollectRemark } from '@/api/roadnet'
+import { TaskInfo } from '../test-collection/types'
 
-const evaluationItems = ref([
+// 响应式数据
+const rating = ref(0)
+const remark = ref('')
+const donutChart = ref<HTMLElement>()
+let chartInstance: echarts.ECharts | null = null
+
+// 计算正确率
+const calculate = (rightNum: string | null | undefined, testPoint: string | null | undefined): number => {
+  if (!rightNum || !testPoint) return 0
+
+  const right = Number(rightNum)
+  const total = Number(testPoint)
+
+  if (Number.isNaN(right) || Number.isNaN(total) || total === 0) return 0
+
+  return Math.round((right / total) * 100)
+}
+
+const id = ref('')
+
+const code = ref('')
+
+const taskInfo = ref<TaskInfo>({})
+
+// 要素测试评估数据配置
+const evaluationConfig = [
   {
     id: 1,
-    name: '限速标牌',
+    name: '限速',
     icon: speedIcon,
     iconColor: '#1989fa',
-    correct: 22,
-    total: 24,
-    accuracy: 92,
-    error: false,
+    field: 'collectLimitSpeed',
   },
   {
     id: 2,
-    name: '测速点位',
-    icon: cameraIcon,
+    name: '限重',
+    icon: icon03,
     iconColor: '#07c160',
-    correct: 15,
-    total: 16,
-    accuracy: 94,
-    error: false,
+    field: 'collectLimitWeight',
   },
   {
     id: 3,
-    name: '限高标志',
+    name: '限高',
     icon: doorIcon,
     iconColor: '#ff976a',
-    correct: 11,
-    total: 12,
-    accuracy: 92,
-    error: false,
+    field: 'collectLimitHeight',
   },
   {
     id: 4,
-    name: '禁止标志',
-    icon: stopIcon,
+    name: '限宽',
+    icon: icon04,
     iconColor: '#ee0a24',
-    correct: 3,
-    total: 4,
-    accuracy: 75,
-    error: true,
+    field: 'collectLimitWide',
   },
-])
+  {
+    id: 5,
+    name: '禁行',
+    icon: icon05,
+    iconColor: '#ee0a24',
+    field: 'collectLimitNoPass',
+  },
+  {
+    id: 6,
+    name: '施工',
+    icon: icon06,
+    iconColor: '#ee0a24',
+    field: 'collectLimitConstruction',
+  },
+]
+
+// 计算评估项目数据
+const evaluationItems = computed(() => {
+  return evaluationConfig.map((config) => {
+    const total = Number(taskInfo.value[config.field as keyof TaskInfo] || '0')
+    const correct = total // 正确数等于总数，因为正确率是100%
+
+    return {
+      id: config.id,
+      name: config.name,
+      icon: config.icon,
+      iconColor: config.iconColor,
+      correct,
+      total,
+      accuracy: 100, // 正确率都是100%
+      error: false,
+    }
+  })
+})
 
 // 设置评分
 const setRating = (value: number) => {
   rating.value = value
 }
 
-// 查看详情
-const viewDetails = () => {
-  console.log('查看详情功能')
-}
-
 // 提交评价
-const submitReview = () => {
+const submitReview = async () => {
   if (rating.value === 0) {
-    alert('请先选择评分')
+    Toast('请先选择评分')
     return
   }
-  alert(`提交成功！评分：${rating.value}星`)
+
+  if (!remark.value.trim()) {
+    Toast('请输入评价内容')
+    return
+  }
+
+  try {
+    const params = {
+      id: id.value,
+      remark: remark.value.trim(),
+      rating: rating.value,
+    }
+
+    await postCollectRemark(params)
+    Toast('评价提交成功！')
+
+    // 清空表单
+    rating.value = 0
+    remark.value = ''
+  } catch (error) {
+    Toast('评价提交失败，请稍后重试')
+  }
 }
 
 // 初始化环形图
@@ -192,10 +265,15 @@ const initDonutChart = () => {
 
   chartInstance = echarts.init(donutChart.value)
 
+  // 基于实际任务数据计算
+  const rightNum = Number(taskInfo.value.rightNum || '0')
+  const testPoint = Number(taskInfo.value.testPoint || '0')
+  const errorNum = testPoint - rightNum
+
   // 定义数据
   const chartData = [
-    { value: 52, name: '正确标记', itemStyle: { color: '#07c160' } },
-    { value: 4, name: '错误', itemStyle: { color: '#1989fa' } },
+    { value: rightNum, name: '正确标记', itemStyle: { color: '#07c160' } },
+    { value: errorNum, name: '错误标记', itemStyle: { color: '#1989fa' } },
   ]
 
   const option = {
@@ -228,11 +306,13 @@ const initDonutChart = () => {
       orient: 'vertical', // 垂直排列
       data: chartData.map((item) => item.name),
       icon: 'circle', // 设置图例图标为圆点
+      itemWidth: 6,
+      itemHeight: 6,
       textStyle: {
         color: '#646566',
         fontSize: 14,
       },
-      formatter: (name) => {
+      formatter: (name: string) => {
         const dataItem = chartData.find((item) => item.name === name)
         return `${name} ${dataItem ? dataItem.value : 0}`
       },
@@ -249,10 +329,40 @@ const handleResize = () => {
   }
 }
 
+// 采集状态
+const getTaskInfo = async () => {
+  try {
+    const res = await getTaskById({ id: id.value })
+    taskInfo.value = res || taskInfo.value
+
+    // 重新初始化图表，使用最新的任务数据
+    await nextTick()
+    initDonutChart()
+  } catch (error) {
+    Toast('获取任务信息失败，请稍后重试')
+  }
+}
+
+/**
+ * 初始化页面数据
+ * 加载任务信息
+ */
+const init = async () => {
+  try {
+    // 获取路由参数（路由守卫已处理验证和令牌获取）
+    const { code: routeCode, id: routeId } = getRouteParams()
+    code.value = routeCode
+    id.value = routeId
+
+    await getTaskInfo()
+  } catch (error) {
+    Toast('页面初始化失败，请刷新重试')
+  }
+}
+
 // 生命周期
-onMounted(async () => {
-  await nextTick()
-  initDonutChart()
+onMounted(() => {
+  init()
   window.addEventListener('resize', handleResize)
 })
 
@@ -263,13 +373,23 @@ onUnmounted(() => {
   }
   window.removeEventListener('resize', handleResize)
 })
+
+const onClickLeft = () => {
+  goBack()
+}
+
+const onClickClose = () => {
+  Toast('关闭页面')
+}
 </script>
 
 <style lang="scss" scoped>
 .test-evaluation {
   background: #f7f8fa;
   min-height: 100vh;
-  padding: 16px;
+  .content {
+    padding: 8px;
+  }
 }
 
 .header-card {
@@ -343,9 +463,11 @@ onUnmounted(() => {
     }
   }
   .performance-metrics {
+    background-color: #e0efff;
+    border-radius: 8px;
     display: flex;
     justify-content: space-around;
-
+    padding: 10px 0;
     .metric {
       text-align: center;
 
@@ -354,7 +476,6 @@ onUnmounted(() => {
         display: block;
         font-size: 20px;
         font-weight: 700;
-        margin-bottom: 4px;
       }
       .green {
         color: #00b88a;
@@ -465,11 +586,60 @@ onUnmounted(() => {
       color: #969799;
       font-size: 14px;
       line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .remark-input {
+      display: block !important;
+      margin-top: 16px;
+      opacity: 1 !important;
+      visibility: visible !important;
+
+      .remark-textarea {
+        border: 1px solid #e8e8e8;
+        border-radius: 8px;
+        box-sizing: border-box;
+        display: block !important;
+        font-family: inherit;
+        font-size: 14px;
+        line-height: 1.5;
+        min-height: 80px;
+        opacity: 1 !important;
+        padding: 12px;
+        resize: vertical;
+        visibility: visible !important;
+        width: 100%;
+        &:focus {
+          border-color: #1042df;
+          box-shadow: 0 0 0 2px rgba(16, 66, 223, 0.1);
+          outline: none;
+        }
+
+        &::placeholder {
+          color: #969799;
+        }
+      }
+
+      .word-count {
+        color: #969799;
+        display: block !important;
+        font-size: 12px;
+        margin-top: 4px;
+        text-align: right;
+        visibility: visible !important;
+      }
     }
   }
 }
 
 .submit-section {
-  padding: 20px 0;
+  padding: 20px 16px;
+
+  :deep(.mz-button) {
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 500;
+    height: 48px;
+  }
 }
 </style>
