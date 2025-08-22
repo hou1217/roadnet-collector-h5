@@ -59,7 +59,7 @@ export const initDonutChart = (chartDom: HTMLDivElement, pieData: any[], total: 
     }
     chart.setOption(option)
   } catch (error) {
-    console.error('初始化圆环图失败:', error)
+    Toast('初始化圆环图失败')
   }
 }
 
@@ -157,7 +157,7 @@ export const initTrendChart = (chartDom: HTMLDivElement, trendData: any) => {
     }
     chart.setOption(option)
   } catch (error) {
-    console.error('初始化趋势图表失败:', error)
+    Toast('初始化趋势图表失败')
   }
 }
 

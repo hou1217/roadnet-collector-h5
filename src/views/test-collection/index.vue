@@ -110,11 +110,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { getRoute } from '@zto/zmi'
 import { Toast } from '@zto/mzui'
 import ZMap from '@zto-maps/ZMap-X/dist/ZMap'
 import { getCollectRecord, getTaskById } from '@/api/roadnet'
-import { handleTokenFetch } from '@/utils/auth'
 import {
   getTypeText,
   getResultText,
@@ -124,11 +122,10 @@ import {
   goToSummary,
   goToEvaluation,
   goBack,
-  validateRouteParams,
 } from './index'
 import { FILTER_OPTIONS, PAGE_SIZE, DEFAULT_ICON, STATUS_ITEMS_CONFIG, TASK_ITEMS_CONFIG } from './constants'
 import type { TaskInfo, RecordItem, StatusItem, TaskItem } from './types'
-import { redirectLogin } from '@/utils/fetch'
+import { getRouteParams } from '@/router/guard'
 
 // 定义组件名称
 defineOptions({
@@ -256,43 +253,18 @@ const exportRecord = () => {
 
 /**
  * 初始化页面数据
- * 处理路由参数、获取访问令牌、加载任务信息和记录列表
+ * 加载任务信息和记录列表
  */
 const init = async () => {
   try {
-    const route = getRoute()
-
-    if (!route?.query) {
-      console.warn('init: 路由参数为空')
-      return
-    }
-
-    // 验证路由参数
-    if (!validateRouteParams(route.query)) {
-      return
-    }
-
-    // 提取路由参数
-    const { code: routeCode, id: routeId } = route.query
-    code.value = (routeCode as string) || ''
-    id.value = (routeId as string) || ''
-
-    // 处理访问令牌获取
-    if (code.value) {
-      const tokenSuccess = await handleTokenFetch(code.value)
-      if (!tokenSuccess) {
-        Toast('获取访问令牌失败，code码失效')
-        redirectLogin()
-        return
-      }
-    }
+    // 获取路由参数（路由守卫已处理验证和令牌获取）
+    const { code: routeCode, id: routeId } = getRouteParams()
+    code.value = routeCode
+    id.value = routeId
 
     // 并行获取任务信息和记录列表
     await Promise.all([getTaskInfo(), getRecordList()])
-
-    console.log('init: 页面初始化完成')
   } catch (error) {
-    console.error('init: 页面初始化失败', error)
     Toast('页面初始化失败，请刷新重试')
   }
 }

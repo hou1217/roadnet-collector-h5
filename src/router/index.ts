@@ -4,7 +4,7 @@ const routes: Array<RouteRecordRaw> = [
   {
     name: '首页',
     path: '/',
-    redirect: '/task-management',
+    redirect: '/test-collection',
   },
   // 测试任务管理相关页面路由
   {

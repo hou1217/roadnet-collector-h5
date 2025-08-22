@@ -48,13 +48,11 @@
 
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch, computed } from 'vue'
-import { getRoute } from '@zto/zmi'
 import { Toast } from '@zto/mzui'
 import { getCollectTrend, getTaskById } from '@/api/roadnet'
 import { TaskInfo } from '../test-collection/types'
-import { initDonutChart, initTrendChart, validateRouteParams, goBack } from './index'
-import { handleTokenFetch } from '@/utils/auth'
-import { redirectLogin } from '@/utils/fetch'
+import { initDonutChart, initTrendChart, goBack } from './index'
+import { getRouteParams } from '@/router/guard'
 
 const id = ref('')
 
@@ -174,34 +172,13 @@ const fetchTrendData = async () => {
  */
 const init = async () => {
   try {
-    const route = getRoute()
+    // 获取路由参数（路由守卫已处理验证和令牌获取）
+    const { code: routeCode, id: routeId } = getRouteParams()
+    code.value = routeCode
+    id.value = routeId
 
-    if (!route?.query) {
-      return
-    }
-
-    // 验证路由参数
-    if (!validateRouteParams(route.query)) {
-      return
-    }
-
-    // 提取路由参数
-    const { code: routeCode, id: routeId } = route.query
-    code.value = (routeCode as string) || ''
-    id.value = (routeId as string) || ''
-
-    // 处理访问令牌获取
-    if (code.value) {
-      const tokenSuccess = await handleTokenFetch(code.value)
-      if (!tokenSuccess) {
-        Toast('获取访问令牌失败，code码失效')
-        redirectLogin()
-        return
-      }
-    }
-
-    // 并行获取任务信息和记录列表
-    await Promise.all([getTaskInfo(), fetchTrendData()])
+    await getTaskInfo()
+    await fetchTrendData()
   } catch (error) {
     Toast('页面初始化失败，请刷新重试')
   }

@@ -1,3 +1,4 @@
+import { Toast } from '@zto/mzui'
 import { getToken } from '@/api/common'
 
 /**
@@ -26,12 +27,11 @@ export function getUrlWithOnlyId(): string {
  * @returns Promise<boolean> 是否成功获取令牌
  */
 export async function fetchAccessToken(code: string, redirectUrl?: string): Promise<boolean> {
+  if (!code) {
+    Toast('code 参数为空')
+    return false
+  }
   try {
-    if (!code) {
-      console.warn('fetchAccessToken: code 参数为空')
-      return false
-    }
-
     const currentRedirectUrl = redirectUrl || encodeURIComponent(getUrlWithOnlyId())
     const res = await getToken({ code, redirectUrl: currentRedirectUrl })
 
@@ -40,7 +40,7 @@ export async function fetchAccessToken(code: string, redirectUrl?: string): Prom
 
       // 验证必要字段
       if (!accessToken || !expiredTime || !refreshToken) {
-        console.error('fetchAccessToken: 响应数据缺少必要字段', res.data)
+        Toast('响应数据缺少必要字段')
         return false
       }
 
@@ -49,16 +49,16 @@ export async function fetchAccessToken(code: string, redirectUrl?: string): Prom
       localStorage.setItem('expiredTime', String(expiredTime))
       localStorage.setItem('refreshToken', String(refreshToken))
 
-      console.log('fetchAccessToken: 令牌获取成功')
+      Toast('令牌获取成功')
 
       window.history.replaceState({}, '', getUrlWithOnlyId())
       return true
     }
 
-    console.error('fetchAccessToken: 响应数据为空', res)
+    Toast('响应数据为空')
     return false
   } catch (error) {
-    console.error('fetchAccessToken: 获取令牌失败', error)
+    Toast('获取令牌失败')
     return false
   }
 }
@@ -70,20 +70,20 @@ export async function fetchAccessToken(code: string, redirectUrl?: string): Prom
  */
 export async function handleTokenFetch(code: string): Promise<boolean> {
   if (!code) {
-    console.warn('handleTokenFetch: code 参数为空')
+    Toast('code 参数为空')
     return false
   }
 
   try {
     const success = await fetchAccessToken(code)
     if (!success) {
-      console.error('handleTokenFetch: 令牌获取失败')
+      Toast('令牌获取失败')
       return false
     }
 
     return true
   } catch (error) {
-    console.error('handleTokenFetch: 获取令牌异常', error)
+    Toast('获取令牌异常')
     return false
   }
 }

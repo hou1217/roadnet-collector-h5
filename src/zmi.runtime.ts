@@ -1,14 +1,38 @@
 import { defineRuntimeHooks } from '@zto/zmi'
-import Mzui from '@zto/mzui'
+import Mzui, { Toast } from '@zto/mzui'
 import { createWebHistory } from 'vue-router'
+import { globalRouteGuard } from './router/guard'
 
 export default defineRuntimeHooks({
   onAppBeforeCreate({ Vue }) {
     Vue.use(Mzui)
   },
-  // 修改路由模式为history模式
+  // 修改路由模式为history模式并添加全局守卫
   patchRoutes(routeConfig) {
     routeConfig.history = createWebHistory()
+
+    // 为每个路由添加前置守卫
+    routeConfig.routes?.forEach((route: any) => {
+      const originalBeforeEnter = route.beforeEnter
+      route.beforeEnter = async (to: any, from: any, next: any) => {
+        try {
+          const canProceed = await globalRouteGuard(to)
+          if (canProceed) {
+            if (originalBeforeEnter) {
+              originalBeforeEnter(to, from, next)
+            } else {
+              next()
+            }
+          } else {
+            next(false)
+          }
+        } catch (error) {
+          Toast('路由守卫执行失败')
+          next(false)
+        }
+      }
+    })
+
     return routeConfig
   },
   // 响应拦截器

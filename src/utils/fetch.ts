@@ -8,11 +8,9 @@ import { getUrlWithOnlyId } from './auth'
  * @param message 错误信息
  * @description 正式环境建议使用 $message 组件进行用户提示，当前阶段使用 console 便于开发调试
  */
+
 const errorCallBack = (message: string): void => {
-  // TODO: 替换为 mzui $message 组件，参考 .zcontext/common/mzui/message.md
-  // import { $message } from '@zto/mzui'
-  // $message.error(message || '接口传参错误')
-  console.log(message || '接口传参错误')
+  Toast(message || '接口传参错误')
 }
 
 let isRedirecting = false
@@ -79,7 +77,7 @@ async function checkAndRefreshToken() {
           localStorage.setItem('refreshToken', String(res.data.refresh_token))
         }
       } catch (error) {
-        console.error('Failed to refresh token', error)
+        Toast('刷新令牌失败')
         // redirectLogin()
       } finally {
         isRefreshing = false
