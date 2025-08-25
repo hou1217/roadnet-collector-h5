@@ -47,11 +47,11 @@
                 <span class="label">采集时间：</span><span class="value">{{ task.collectTime }}</span>
               </div>
               <div class="task-row">
-                <span class="label">测试路段：</span><span class="value">{{ task.routeDetail }}</span>
+                <span class="label">测试路段：</span><span class="value">{{ task.roadSection }}</span>
               </div>
               <div class="task-row numbers">
                 <div>
-                  <span class="label">测试里程：</span><span class="value">{{ task.distance }}</span>
+                  <span class="label">测试里程：</span><span class="value">{{ task.mileage }}</span>
                 </div>
                 <div>
                   <span class="label">整体用时：</span><span class="value">{{ task.duration }}</span>
@@ -121,6 +121,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
 import { Toast, Dialog } from '@zto/mzui'
+import { getTaskList } from '@/api/roadnet'
 import { goBack } from '../test-collection'
 
 // 响应式数据
@@ -185,8 +186,8 @@ const taskList = ref([
     progress: 65,
     createTime: '2024-12-31 16:11',
     collectTime: '2024-12-31 03:30:25',
-    routeDetail: '长深高速整体路段/京沪高速江苏段',
-    distance: '655.5km',
+    roadSection: '长深高速整体路段/京沪高速江苏段',
+    mileage: '655.5km',
     duration: '10:30',
     taskNo: '5241230083721001',
   },
@@ -198,8 +199,8 @@ const taskList = ref([
     progress: 100,
     createTime: '2024-12-31 13:17',
     collectTime: '2024-12-31 01:00:25',
-    routeDetail: '沈海高速整体路段/京沪高速江苏段',
-    distance: '649.0km',
+    roadSection: '沈海高速整体路段/京沪高速江苏段',
+    mileage: '649.0km',
     duration: '09:30',
     taskNo: '5241230084684002',
   },
@@ -211,8 +212,8 @@ const taskList = ref([
     progress: 0,
     createTime: '2024-12-30 18:02',
     collectTime: '2024-12-30 11:12:00',
-    routeDetail: '京沪高速整体路段',
-    distance: '537.05km',
+    roadSection: '京沪高速整体路段',
+    mileage: '537.05km',
     duration: '08:25',
     taskNo: '5241230085231001',
   },
@@ -224,8 +225,8 @@ const taskList = ref([
     progress: 45,
     createTime: '2024-12-29 14:45',
     collectTime: '2024-12-29 08:20:00',
-    routeDetail: '南光高速整体路段',
-    distance: '212.3km',
+    roadSection: '南光高速整体路段',
+    mileage: '212.3km',
     duration: '03:40',
     taskNo: '5241230076543001',
   },
@@ -288,8 +289,8 @@ const confirmCreateTask = () => {
     progress: 0,
     createTime: new Date().toLocaleString(),
     collectTime: new Date().toLocaleString(),
-    routeDetail: createForm.routeName,
-    distance: '0km',
+    roadSection: createForm.routeName,
+    mileage: '0km',
     duration: '00:00',
     taskNo: String(Date.now()).slice(0, 13),
   }
@@ -382,6 +383,11 @@ const getStatusText = (status: string) => {
 // 生命周期
 onMounted(() => {
   console.log('任务管理页面已加载')
+  // 初始加载任务列表
+  getTaskList().then((res) => {
+    console.debug('任务列表已加载', res)
+    taskList.value = res.list || []
+  })
 })
 </script>
 
