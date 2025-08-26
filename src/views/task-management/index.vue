@@ -24,10 +24,10 @@
           <span>时间筛选</span>
           <mz-icon name="arrow-down" />
         </div>
-        <div class="filter-chip" @click="showStatusPicker = true">
+        <!-- <div class="filter-chip" @click="showStatusPicker = true">
           <span>类型</span>
           <mz-icon name="arrow-down" />
-        </div>
+        </div> -->
       </div>
     </div>
 
@@ -54,12 +54,16 @@
                   <span class="label">测试里程：</span><span class="value">{{ task.mileage }}</span>
                 </div>
                 <div>
-                  <span class="label">整体用时：</span><span class="value">{{ task.duration }}</span>
+                  <span class="label">整体用时：</span
+                  ><span class="value">{{ handleTime(task.finishTime, task.collectTime) }}</span>
                 </div>
               </div>
               <div class="footer-left">
-                <span class="task-id">{{ task.taskNo }}</span>
-                <span class="task-date">{{ task.createTime }}</span>
+                <span class="task-id">{{ task.code }}</span>
+                <span class="task-date">
+                  <mz-icon name="underway-o" />
+                  {{ task.finishTime }}
+                </span>
               </div>
               <div class="task-footer">
                 <mz-button type="danger" size="small" plain @click.stop="deleteTask(task)">删除</mz-button>
@@ -130,6 +134,7 @@ const finished = ref(false)
 const showStatusPicker = ref(false)
 const showDatePicker = ref(false)
 const showCreateDialog = ref(false)
+const currentPage = ref(1)
 
 const onClickLeft = () => {
   goBack()
@@ -143,13 +148,32 @@ const searchForm = reactive({
 })
 
 const tabs = [
-  { label: `全部 ` as any, value: 'all' },
-  { label: `测试中 ` as any, value: 'running' },
-  { label: `测试完 ` as any, value: 'completed' },
+  { label: `全部 ` as any, value: 9 },
+  { label: `测试中 ` as any, value: 1 },
+  { label: `测试完 ` as any, value: 2 },
   // { label: '已评价', value: 'reviewed' },
 ]
 
-const activeTab = ref('all')
+const handleTime = (finishTime: string, collectTime: string) => {
+  // 计算时间差（毫秒）
+  const date1 = new Date(finishTime)
+  const date2 = new Date(collectTime)
+  const timeDiff = Math.abs(date1.getTime() - date2.getTime())
+
+  // 转换为时:分:秒格式
+  const seconds = Math.floor(timeDiff / 1000) % 60
+  const minutes = Math.floor(timeDiff / (1000 * 60)) % 60
+  const hours = Math.floor(timeDiff / (1000 * 60 * 60))
+
+  // 格式化为 HH:mm:ss
+  const formattedHours = String(hours).padStart(2, '0')
+  const formattedMinutes = String(minutes).padStart(2, '0')
+  const formattedSeconds = String(seconds).padStart(2, '0')
+
+  return `${formattedHours}:${formattedMinutes}:${formattedSeconds}`
+}
+
+const activeTab = ref(9)
 
 // 创建任务表单
 const createForm = reactive({
@@ -184,12 +208,12 @@ const taskList = ref([
     routeName: '潍坊-无锡',
     status: 'running',
     progress: 65,
-    createTime: '2024-12-31 16:11',
+    finishTime: '2024-12-31 16:11',
     collectTime: '2024-12-31 03:30:25',
     roadSection: '长深高速整体路段/京沪高速江苏段',
     mileage: '655.5km',
     duration: '10:30',
-    taskNo: '5241230083721001',
+    code: '5241230083721001',
   },
   {
     id: 2,
@@ -197,12 +221,12 @@ const taskList = ref([
     routeName: '合肥-温州',
     status: 'completed',
     progress: 100,
-    createTime: '2024-12-31 13:17',
+    finishTime: '2024-12-31 13:17',
     collectTime: '2024-12-31 01:00:25',
     roadSection: '沈海高速整体路段/京沪高速江苏段',
     mileage: '649.0km',
     duration: '09:30',
-    taskNo: '5241230084684002',
+    code: '5241230084684002',
   },
   {
     id: 3,
@@ -210,12 +234,12 @@ const taskList = ref([
     routeName: '上海-北京',
     status: 'pending',
     progress: 0,
-    createTime: '2024-12-30 18:02',
+    finishTime: '2024-12-30 18:02',
     collectTime: '2024-12-30 11:12:00',
     roadSection: '京沪高速整体路段',
     mileage: '537.05km',
     duration: '08:25',
-    taskNo: '5241230085231001',
+    code: '5241230085231001',
   },
   {
     id: 4,
@@ -223,17 +247,17 @@ const taskList = ref([
     routeName: '广州-深圳',
     status: 'paused',
     progress: 45,
-    createTime: '2024-12-29 14:45',
+    finishTime: '2024-12-29 14:45',
     collectTime: '2024-12-29 08:20:00',
     roadSection: '南光高速整体路段',
     mileage: '212.3km',
     duration: '03:40',
-    taskNo: '5241230076543001',
+    code: '5241230076543001',
   },
 ])
 
 const filteredTasks = computed(() => {
-  const byTab = activeTab.value === 'all' ? taskList.value : taskList.value.filter((t) => t.status === activeTab.value)
+  const byTab = activeTab.value === 9 ? taskList.value : taskList.value.filter((t) => t.status === activeTab.value)
   const byKeyword = searchForm.keyword
     ? byTab.filter((t) => t.taskName.includes(searchForm.keyword) || t.routeName.includes(searchForm.keyword))
     : byTab
@@ -251,16 +275,31 @@ const maxDate = new Date()
 //   Object.assign(searchForm, { keyword: '', status: '', dateRange: '' })
 // }
 
-const changeTab = (value: string) => {
+const changeTab = (value: number) => {
   activeTab.value = value
 }
 
 const loadMore = () => {
-  // 模拟加载更多数据
-  setTimeout(() => {
-    finished.value = true
+  console.debug('加载更多，当前页：', currentPage.value)
+  // if (loading.value || finished.value) return
+  // 调接口加载更多数据
+  getTaskList({
+    currentPage: currentPage.value,
+    pageSize: 10,
+    // startTime: searchForm.dateRange ? searchForm.dateRange[0] : '',
+    // endTime: searchForm.dateRange ? searchForm.dateRange[1] : ''
+  }).then((res) => {
+    if (res.list.length > 0) {
+      taskList.value = [...taskList.value, ...res.list]
+    }
+    // 加载状态结束
     loading.value = false
-  }, 1000)
+    if (res.hasNextPage) {
+      currentPage.value += 1
+    } else {
+      finished.value = true
+    }
+  })
 }
 
 // 预留：下拉刷新（当前未使用）
@@ -287,12 +326,12 @@ const confirmCreateTask = () => {
     routeName: createForm.routeName,
     status: 'pending',
     progress: 0,
-    createTime: new Date().toLocaleString(),
+    finishTime: new Date().toLocaleString(),
     collectTime: new Date().toLocaleString(),
     roadSection: createForm.routeName,
     mileage: '0km',
     duration: '00:00',
-    taskNo: String(Date.now()).slice(0, 13),
+    code: String(Date.now()).slice(0, 13),
   }
 
   taskList.value.unshift(newTask)
@@ -372,10 +411,9 @@ const getStatusType = (status: string): TagType => {
 
 const getStatusText = (status: string) => {
   const statusMap: Record<string, string> = {
-    pending: '待开始',
-    running: '进行中',
-    completed: '已完成',
-    paused: '已暂停',
+    0: '待开始',
+    1: '进行中',
+    2: '已完成',
   }
   return statusMap[status] || '未知'
 }
@@ -384,9 +422,18 @@ const getStatusText = (status: string) => {
 onMounted(() => {
   console.log('任务管理页面已加载')
   // 初始加载任务列表
-  getTaskList().then((res) => {
+  getTaskList({
+    currentPage: currentPage.value,
+    pageSize: 10,
+  }).then((res) => {
     console.debug('任务列表已加载', res)
+    loading.value = false
     taskList.value = res.list || []
+    if (res.hasNextPage) {
+      currentPage.value += 1
+    } else {
+      finished.value = true
+    }
   })
 })
 </script>
@@ -515,6 +562,9 @@ onMounted(() => {
           font-size: 16px;
           font-weight: 600;
         }
+        .mz-tag {
+          flex-shrink: 0;
+        }
       }
 
       .task-row {
@@ -537,10 +587,20 @@ onMounted(() => {
         }
       }
       .footer-left {
-        color: #969799;
+        color: #333;
         display: flex;
         font-size: 12px;
         gap: 12px;
+        justify-content: space-between;
+        .task-date {
+          align-items: center;
+          display: inline-flex;
+          vertical-align: middle;
+          .van-icon {
+            flex-shrink: 0;
+            margin-right: 1px;
+          }
+        }
       }
 
       .task-footer {
