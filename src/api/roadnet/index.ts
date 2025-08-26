@@ -26,3 +26,9 @@ export const postCollectRemark = async (params: any) => {
   const res = await post(`${getEnv().serve}/collect/remark`, { ...params })
   return res
 }
+
+// 删除任务
+export const deleteCollectTask = async (params: any) => {
+  const res = await get(`${getEnv().serve}/collect/delTask`, { ...params })
+  return res
+}

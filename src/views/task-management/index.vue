@@ -71,15 +71,16 @@
                 </div>
                 <div class="task-footer">
                   <mz-button type="danger" size="small" plain @click.stop="deleteTask(task)">删除</mz-button>
-                  <!-- <mz-button
-                    v-if="task.status === 'completed'"
+                  <mz-button
+                    v-if="task.status === 2"
                     type="primary"
                     size="small"
+                    plain
                     @click.stop="viewReport(task)"
                   >
                     评价
-                  </mz-button> -->
-                  <mz-button type="primary" size="small" @click.stop="viewTask(task)">查看</mz-button>
+                  </mz-button>
+                  <mz-button type="primary" size="small" plain @click.stop="viewTask(task)">查看</mz-button>
                 </div>
               </div>
             </mz-list>
@@ -130,8 +131,9 @@
 <script setup lang="ts">
 // eslint-disable @typescript-eslint/no-unsafe-argument
 import { ref, reactive, onMounted, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { Toast, Dialog } from '@zto/mzui'
-import { getTaskList } from '@/api/roadnet'
+import { getTaskList, deleteCollectTask } from '@/api/roadnet'
 import { goBack } from '../test-collection'
 
 // 响应式数据
@@ -401,31 +403,48 @@ const viewTask = (task: any) => {
 
 // const resumeTask = (task: any) => {}
 
-// const viewReport = (task: any) => {
-//   console.log('查看报告：', task)
-//   Toast('查看报告功能待实现')
-// }
+// 获取 router 实例
+const router = useRouter()
+
+const viewReport = (task: any) => {
+  console.log('查看报告：', task)
+  // 跳转到测试评价页面
+  router.push({
+    path: 'test-evaluation',
+    query: {
+      code: task.code,
+    },
+  })
+}
 
 // const editTask = (task: any) => {
 //   console.log('编辑任务：', task)
 //   Toast('编辑功能待实现')
-// }
+// }†
 
 const deleteTask = (task: any) => {
-  Dialog({
+  Dialog.confirm({
     title: '确认删除',
     message: `确定要删除任务"${task.taskName}"吗？此操作不可恢复。`,
-  }).then(() => {
-    const index = taskList.value.findIndex((t: any) => t.id === task.id)
-    if (index > -1) {
-      taskList.value.splice(index, 1)
-      statistics.total--
-      if (task.status === 'running') statistics.running--
-      else if (task.status === 'completed') statistics.completed--
-      else if (task.status === 'pending') statistics.pending--
-      Toast('任务已删除')
-    }
   })
+    .then(() => {
+      // 调接口删除任务
+      deleteCollectTask({ batchNumber: task.code }).then(() => {
+        Toast('删除成功')
+        onRefresh()
+      })
+      // 从列表中移除任务
+      // const index = taskList.value.findIndex((t: any) => t.id === task.id)
+      // if (index > -1) {
+      //   taskList.value.splice(index, 1)
+      //   statistics.total--
+      //   if (task.status === 'running') statistics.running--
+      //   else if (task.status === 'completed') statistics.completed--
+      //   else if (task.status === 'pending') statistics.pending--
+      //   Toast('任务已删除')
+      // }
+    })
+    .catch(() => {})
 }
 
 const onStatusConfirm = (value: any) => {
