@@ -14,6 +14,8 @@ module.exports = {
     'no-console': 'off',
     'import/no-extraneous-dependencies': 'off',
     '@typescript-eslint/no-explicit-any': 'off',
+        // 或者设置为警告
+    '@typescript-eslint/no-unsafe-argument': 'warn'
   },
   parser: 'vue-eslint-parser',
   parserOptions: {

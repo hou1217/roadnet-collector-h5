@@ -1,3 +1,4 @@
+<!-- eslint-disable -->
 <template>
   <div class="task-management">
     <!-- 导航栏 -->
@@ -6,7 +7,7 @@
     <!-- 顶部搜索 + 标签页 + 筛选 -->
     <div class="top-bar">
       <div class="search-wrap">
-        <mz-search v-model="searchForm.keyword" placeholder="搜索" clearable />
+        <mz-search v-model="searchForm.keyword" placeholder="搜索" clearable @search="onSearch" />
       </div>
       <div class="tabs-wrap">
         <div
@@ -24,6 +25,8 @@
           <span>时间筛选</span>
           <mz-icon name="arrow-down" />
         </div>
+        <!-- 重置按钮 -->
+        <mz-button type="text" @click="onReset">重置</mz-button>
         <!-- <div class="filter-chip" @click="showStatusPicker = true">
           <span>类型</span>
           <mz-icon name="arrow-down" />
@@ -37,48 +40,50 @@
     <mz-card class="task-list-card">
       <template #desc>
         <div class="task-list">
-          <mz-list v-model:loading="loading" :finished="finished" finished-text="没有更多了" @load="loadMore">
-            <div v-for="task in filteredTasks" :key="task.id" class="task-item">
-              <div class="task-title-row">
-                <div class="task-title">{{ task.taskName }}</div>
-                <mz-tag :type="getStatusType(task.status)" size="medium">{{ getStatusText(task.status) }}</mz-tag>
-              </div>
-              <div class="task-row">
-                <span class="label">采集时间：</span><span class="value">{{ task.collectTime }}</span>
-              </div>
-              <div class="task-row">
-                <span class="label">测试路段：</span><span class="value">{{ task.roadSection }}</span>
-              </div>
-              <div class="task-row numbers">
-                <div>
-                  <span class="label">测试里程：</span><span class="value">{{ task.mileage }}</span>
+          <mz-pull-refresh v-model="refreshing" @refresh="onRefresh">
+            <mz-list v-model:loading="loading" :finished="finished" finished-text="没有更多了" @load="loadMore">
+              <div v-for="task in filteredTasks" :key="task.id" class="task-item">
+                <div class="task-title-row">
+                  <div class="task-title">{{ task.taskName }}</div>
+                  <mz-tag :type="getStatusType(task.status)" size="medium">{{ getStatusText(task.status) }}</mz-tag>
                 </div>
-                <div>
-                  <span class="label">整体用时：</span
-                  ><span class="value">{{ handleTime(task.finishTime, task.collectTime) }}</span>
+                <div class="task-row">
+                  <span class="label">采集时间：</span><span class="value">{{ task.collectTime }}</span>
+                </div>
+                <div class="task-row">
+                  <span class="label">测试路段：</span><span class="value">{{ task.roadSection }}</span>
+                </div>
+                <div class="task-row numbers">
+                  <div>
+                    <span class="label">测试里程：</span><span class="value">{{ task.mileage }}</span>
+                  </div>
+                  <div>
+                    <span class="label">整体用时：</span
+                    ><span class="value">{{ handleTime(task.finishTime, task.collectTime) }}</span>
+                  </div>
+                </div>
+                <div class="footer-left">
+                  <span class="task-id">{{ task.code }}</span>
+                  <span class="task-date">
+                    <mz-icon name="underway-o" />
+                    {{ task.finishTime }}
+                  </span>
+                </div>
+                <div class="task-footer">
+                  <mz-button type="danger" size="small" plain @click.stop="deleteTask(task)">删除</mz-button>
+                  <!-- <mz-button
+                    v-if="task.status === 'completed'"
+                    type="primary"
+                    size="small"
+                    @click.stop="viewReport(task)"
+                  >
+                    评价
+                  </mz-button> -->
+                  <mz-button type="primary" size="small" @click.stop="viewTask(task)">查看</mz-button>
                 </div>
               </div>
-              <div class="footer-left">
-                <span class="task-id">{{ task.code }}</span>
-                <span class="task-date">
-                  <mz-icon name="underway-o" />
-                  {{ task.finishTime }}
-                </span>
-              </div>
-              <div class="task-footer">
-                <mz-button type="danger" size="small" plain @click.stop="deleteTask(task)">删除</mz-button>
-                <mz-button
-                  v-if="task.status === 'completed'"
-                  type="primary"
-                  size="small"
-                  @click.stop="viewReport(task)"
-                >
-                  评价
-                </mz-button>
-                <mz-button v-else type="primary" size="small" @click.stop="viewTask(task)">查看</mz-button>
-              </div>
-            </div>
-          </mz-list>
+            </mz-list>
+          </mz-pull-refresh>
         </div>
       </template>
     </mz-card>
@@ -94,15 +99,15 @@
     </mz-popup>
 
     <!-- 日期选择器 -->
-    <mz-popup v-model:show="showDatePicker" position="bottom">
+    <mz-calendar ref="calendarRef" v-model:show="showDatePicker" :min-date="minDate" :max-date="maxDate" type="range" @confirm="onConfirm" />
+    <!-- <mz-popup v-model:show="showDatePicker" position="bottom">
       <mz-datetime-picker
         type="date"
         :min-date="minDate"
         :max-date="maxDate"
         @confirm="onDateConfirm"
         @cancel="showDatePicker = false"
-      />
-    </mz-popup>
+      /></mz-popup> -->
 
     <!-- 新建任务弹窗 -->
     <mz-dialog v-model:show="showCreateDialog" title="新建任务" :show-cancel-button="true" @confirm="confirmCreateTask">
@@ -123,6 +128,7 @@
 </template>
 
 <script setup lang="ts">
+// eslint-disable @typescript-eslint/no-unsafe-argument
 import { ref, reactive, onMounted, computed } from 'vue'
 import { Toast, Dialog } from '@zto/mzui'
 import { getTaskList } from '@/api/roadnet'
@@ -131,26 +137,107 @@ import { goBack } from '../test-collection'
 // 响应式数据
 const loading = ref(false)
 const finished = ref(false)
+const refreshing = ref(false)
 const showStatusPicker = ref(false)
 const showDatePicker = ref(false)
 const showCreateDialog = ref(false)
 const currentPage = ref(1)
 
-const onClickLeft = () => {
-  goBack()
-}
+const fieldValue = ref('')
 
 // 搜索与筛选
 const searchForm = reactive({
   keyword: '',
-  status: '',
-  dateRange: '',
+  status: 9,
+  dateRange: [] as string[],
 })
 
+const formatDate = (date: Date | string, fmt: string) => {
+  const d = new Date(date)
+  const o: any = {
+    'M+': d.getMonth() + 1, // 月份
+    'd+': d.getDate(), // 日
+    'H+': d.getHours(), // 小时
+    'm+': d.getMinutes(), // 分
+    's+': d.getSeconds(), // 秒
+    'q+': Math.floor((d.getMonth() + 3) / 3), // 季度
+    S: d.getMilliseconds(), // 毫秒
+  }
+  if (/(y+)/.test(fmt)) {
+    fmt = fmt.replace(RegExp.$1, `${d.getFullYear()}`.substr(4 - RegExp.$1.length))
+  }
+  for (const k in o) {
+    if (new RegExp(`(${k})`).test(fmt)) {
+      fmt = fmt.replace(RegExp.$1, RegExp.$1.length === 1 ? o[k] : `00${o[k]}`.substr(`${o[k]}`.length))
+    }
+  }
+  return fmt
+}
+
+// 任务列表
+const taskList = ref([] as any)
+
+// 添加 calendarRef 引用
+const calendarRef = ref<any>(null)
+
+const onSearch = () => {
+  console.debug('搜索，关键词：', searchForm.keyword)
+  // 重置分页
+  currentPage.value = 1
+  finished.value = false
+  loading.value = true
+  // 调接口获取数据
+  getTaskList({
+    currentPage: currentPage.value,
+    pageSize: 10,
+    taskName: searchForm.keyword,
+    startTime: searchForm.dateRange ? searchForm.dateRange[0] : '',
+    endTime: searchForm.dateRange ? searchForm.dateRange[1] : '',
+  }).then((res) => {
+    taskList.value = res.list
+    // 加载状态结束
+    loading.value = false
+    if (res.hasNextPage) {
+      currentPage.value += 1
+    } else {
+      finished.value = true
+    }
+  })
+}
+
+const onReset = () => {
+  // 重置组件mz-calendar的显示
+  calendarRef.value?.reset()
+  searchForm.dateRange = []
+  onSearch()
+}
+
+const onConfirm = (date: [string, string]) => {
+  console.debug('日期选择器返回：', date)
+  const [start, end] = date
+  showDatePicker.value = false
+  fieldValue.value = `${formatDate(start, 'yyyy-MM-dd HH:mm:ss')} - ${formatDate(end, 'yyyy-MM-dd HH:mm:ss')}`
+  console.debug('fieldValue', fieldValue.value)
+
+  // 触发搜索或筛选逻辑
+  searchForm.dateRange = [formatDate(start, 'yyyy-MM-dd HH:mm:ss'), formatDate(end, 'yyyy-MM-dd HH:mm:ss')]
+  console.debug('searchForm', searchForm)
+  // 获取数据
+  onSearch()
+}
+
+// const onCancel = () => {
+//   showDatePicker.value = false
+// }
+
+const onClickLeft = () => {
+  goBack()
+}
+
 const tabs = [
-  { label: `全部 ` as any, value: 9 },
-  { label: `测试中 ` as any, value: 1 },
-  { label: `测试完 ` as any, value: 2 },
+  { label: `全部`, value: 9 },
+  { label: `测试中`, value: 1 },
+  { label: `测试完`, value: 2 },
   // { label: '已评价', value: 'reviewed' },
 ]
 
@@ -200,62 +287,6 @@ const statusOptions = [
   { text: '已暂停', value: 'paused' },
 ]
 
-// 任务列表
-const taskList = ref([
-  {
-    id: 1,
-    taskName: '潍坊-无锡班车线路测试任务',
-    routeName: '潍坊-无锡',
-    status: 'running',
-    progress: 65,
-    finishTime: '2024-12-31 16:11',
-    collectTime: '2024-12-31 03:30:25',
-    roadSection: '长深高速整体路段/京沪高速江苏段',
-    mileage: '655.5km',
-    duration: '10:30',
-    code: '5241230083721001',
-  },
-  {
-    id: 2,
-    taskName: '合肥-温州高速测试任务',
-    routeName: '合肥-温州',
-    status: 'completed',
-    progress: 100,
-    finishTime: '2024-12-31 13:17',
-    collectTime: '2024-12-31 01:00:25',
-    roadSection: '沈海高速整体路段/京沪高速江苏段',
-    mileage: '649.0km',
-    duration: '09:30',
-    code: '5241230084684002',
-  },
-  {
-    id: 3,
-    taskName: '上海-北京干线测试任务',
-    routeName: '上海-北京',
-    status: 'pending',
-    progress: 0,
-    finishTime: '2024-12-30 18:02',
-    collectTime: '2024-12-30 11:12:00',
-    roadSection: '京沪高速整体路段',
-    mileage: '537.05km',
-    duration: '08:25',
-    code: '5241230085231001',
-  },
-  {
-    id: 4,
-    taskName: '广州-深圳城际测试任务',
-    routeName: '广州-深圳',
-    status: 'paused',
-    progress: 45,
-    finishTime: '2024-12-29 14:45',
-    collectTime: '2024-12-29 08:20:00',
-    roadSection: '南光高速整体路段',
-    mileage: '212.3km',
-    duration: '03:40',
-    code: '5241230076543001',
-  },
-])
-
 const filteredTasks = computed(() => {
   const byTab = activeTab.value === 9 ? taskList.value : taskList.value.filter((t) => t.status === activeTab.value)
   const byKeyword = searchForm.keyword
@@ -266,7 +297,7 @@ const filteredTasks = computed(() => {
 
 // 日期范围
 const minDate = new Date(2020, 0, 1)
-const maxDate = new Date()
+const maxDate = new Date(2030, 11, 31)
 
 // 方法
 // 顶部搜索直接驱动计算属性过滤，无需显式触发
@@ -283,11 +314,16 @@ const loadMore = () => {
   console.debug('加载更多，当前页：', currentPage.value)
   // if (loading.value || finished.value) return
   // 调接口加载更多数据
+  if (refreshing.value) {
+    taskList.value = []
+    refreshing.value = false
+  }
   getTaskList({
     currentPage: currentPage.value,
     pageSize: 10,
-    // startTime: searchForm.dateRange ? searchForm.dateRange[0] : '',
-    // endTime: searchForm.dateRange ? searchForm.dateRange[1] : ''
+    taskName: searchForm.keyword,
+    startTime: searchForm.dateRange ? searchForm.dateRange[0] : '',
+    endTime: searchForm.dateRange ? searchForm.dateRange[1] : '',
   }).then((res) => {
     if (res.list.length > 0) {
       taskList.value = [...taskList.value, ...res.list]
@@ -302,12 +338,16 @@ const loadMore = () => {
   })
 }
 
-// 预留：下拉刷新（当前未使用）
-// const refreshList = () => {
-//   loading.value = true
-//   finished.value = false
-//   loadMore()
-// }
+// 下拉刷新
+const onRefresh = () => {
+  // 清空列表数据
+  finished.value = false
+  // 将 loading 设置为 true，表示处于加载状态
+  loading.value = true
+  // 重新加载数据
+  currentPage.value = 1
+  loadMore()
+}
 
 const createTask = () => {
   showCreateDialog.value = true
@@ -361,10 +401,10 @@ const viewTask = (task: any) => {
 
 // const resumeTask = (task: any) => {}
 
-const viewReport = (task: any) => {
-  console.log('查看报告：', task)
-  Toast('查看报告功能待实现')
-}
+// const viewReport = (task: any) => {
+//   console.log('查看报告：', task)
+//   Toast('查看报告功能待实现')
+// }
 
 // const editTask = (task: any) => {
 //   console.log('编辑任务：', task)
@@ -393,27 +433,26 @@ const onStatusConfirm = (value: any) => {
   showStatusPicker.value = false
 }
 
-const onDateConfirm = (value: any) => {
-  searchForm.dateRange = value.toLocaleDateString()
-  showDatePicker.value = false
-}
+// const onDateConfirm = (value: any) => {
+//   searchForm.dateRange = value.toLocaleDateString()
+//   showDatePicker.value = false
+// }
 
 type TagType = 'default' | 'primary' | 'success' | 'warning' | 'danger'
-const getStatusType = (status: string): TagType => {
+const getStatusType = (status: number): TagType => {
   const statusMap: Record<string, TagType> = {
-    pending: 'default',
-    running: 'primary',
-    completed: 'success',
-    paused: 'warning',
+    0: 'primary',
+    1: 'default',
+    2: 'success',
   }
   return statusMap[status] || 'default'
 }
 
-const getStatusText = (status: string) => {
+const getStatusText = (status: number) => {
   const statusMap: Record<string, string> = {
     0: '待开始',
-    1: '进行中',
-    2: '已完成',
+    1: '测试中',
+    2: '测试完',
   }
   return statusMap[status] || '未知'
 }
