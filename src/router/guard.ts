@@ -31,8 +31,13 @@ export async function globalRouteGuard(to?: any): Promise<boolean> {
     }
 
     // 验证路由参数
-    if (!validateRouteParams(route.query)) {
-      return false
+    // 排除不需要验证的页面
+    const excludedPaths = ['/task-management']
+
+    if (!excludedPaths.includes(to.path)) {
+      if (!validateRouteParams(route.query)) {
+        return false
+      }
     }
 
     // 提取路由参数

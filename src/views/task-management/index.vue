@@ -84,9 +84,9 @@
     </mz-card>
 
     <!-- 浮动新增按钮 -->
-    <div class="fab" @click="createTask">
+    <!-- <div class="fab" @click="createTask">
       <mz-icon name="plus" />
-    </div>
+    </div> -->
 
     <!-- 状态选择器 -->
     <mz-popup v-model:show="showStatusPicker" position="bottom">
@@ -352,9 +352,9 @@ const onRefresh = () => {
   loadMore()
 }
 
-const createTask = () => {
-  showCreateDialog.value = true
-}
+// const createTask = () => {
+//   showCreateDialog.value = true
+// }
 
 const confirmCreateTask = () => {
   if (!createForm.taskName || !createForm.routeName) {
@@ -402,14 +402,14 @@ const viewTask = (task: any) => {
     router.push({
       path: '/test-collection',
       query: {
-        code: task.code,
+        id: task.code,
       },
     })
   } else if (task.status === 2) {
     router.push({
       path: '/test-summary',
       query: {
-        code: task.code,
+        id: task.code,
       },
     })
   }
@@ -427,7 +427,7 @@ const viewReport = (task: any) => {
   router.push({
     path: 'test-evaluation',
     query: {
-      code: task.code,
+      id: task.code,
     },
   })
 }
