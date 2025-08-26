@@ -71,13 +71,7 @@
                 </div>
                 <div class="task-footer">
                   <mz-button type="danger" size="small" plain @click.stop="deleteTask(task)">删除</mz-button>
-                  <mz-button
-                    v-if="task.status === 2"
-                    type="primary"
-                    size="small"
-                    plain
-                    @click.stop="viewReport(task)"
-                  >
+                  <mz-button v-if="task.status === 2" type="primary" size="small" plain @click.stop="viewReport(task)">
                     评价
                   </mz-button>
                   <mz-button type="primary" size="small" plain @click.stop="viewTask(task)">查看</mz-button>
@@ -100,7 +94,14 @@
     </mz-popup>
 
     <!-- 日期选择器 -->
-    <mz-calendar ref="calendarRef" v-model:show="showDatePicker" :min-date="minDate" :max-date="maxDate" type="range" @confirm="onConfirm" />
+    <mz-calendar
+      ref="calendarRef"
+      v-model:show="showDatePicker"
+      :min-date="minDate"
+      :max-date="maxDate"
+      type="range"
+      @confirm="onConfirm"
+    />
     <!-- <mz-popup v-model:show="showDatePicker" position="bottom">
       <mz-datetime-picker
         type="date"
@@ -392,9 +393,26 @@ const confirmCreateTask = () => {
   Toast('任务创建成功')
 }
 
+// 获取 router 实例
+const router = useRouter()
+
 const viewTask = (task: any) => {
   console.log('查看任务：', task)
-  Toast('查看任务功能待实现')
+  if (task.status === 1) {
+    router.push({
+      path: '/test-collection',
+      query: {
+        code: task.code,
+      },
+    })
+  } else if (task.status === 2) {
+    router.push({
+      path: '/test-summary',
+      query: {
+        code: task.code,
+      },
+    })
+  }
 }
 
 // start/pause/resume 暂不在新卡片中展示，先移除具体调用
@@ -402,9 +420,6 @@ const viewTask = (task: any) => {
 // const pauseTask = (task: any) => {}
 
 // const resumeTask = (task: any) => {}
-
-// 获取 router 实例
-const router = useRouter()
 
 const viewReport = (task: any) => {
   console.log('查看报告：', task)
